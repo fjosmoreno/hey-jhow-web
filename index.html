@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101418">
+  <title>HEY JHOW Lab · Web Bluetooth</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0b1016; --card:#141b24; --card2:#0f151d; --line:#293849; --ink:#e9f2fb; --mute:#9baebe; --accent:#55d6ff; --warn:#ffd166; --bad:#ff8a8a; --good:#70e1a0; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; padding:18px 14px 42px; }
+    main { max-width:720px; margin:auto; display:flex; flex-direction:column; gap:14px; }
+    h1 { font-size:1.55rem; margin:4px 0 0; letter-spacing:-.02em; }
+    h2 { font-size:1.06rem; margin:0 0 8px; }
+    p { margin:0 0 10px; }
+    .muted { color:var(--mute); font-size:.88rem; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:15px; }
+    .pill { display:inline-block; font-size:.78rem; font-weight:700; padding:4px 9px; border-radius:999px; background:#223143; color:var(--accent); margin-bottom:9px; }
+    .pill.good { color:var(--good); } .pill.warn { color:var(--warn); }
+    button, .btn { appearance:none; border:1px solid #3a5068; border-radius:12px; background:#1c2a39; color:var(--ink); min-height:48px; padding:11px 14px; font:600 .97rem/1.2 inherit; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; text-align:center; text-decoration:none; }
+    button:active, .btn:active { transform:translateY(1px); }
+    button:disabled { opacity:.42; cursor:default; }
+    button.primary { width:100%; background:#0f5e78; border-color:#50c5e9; color:#f2fcff; }
+    button.good { border-color:#4fb780; background:#174c38; }
+    button.danger { border-color:#b55a5a; background:#492020; }
+    .row { display:flex; gap:8px; margin-top:8px; }
+    .row > * { flex:1; min-width:0; }
+    .stack { display:flex; flex-direction:column; gap:9px; }
+    .status { font-size:.9rem; color:var(--accent); margin:8px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .out { background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:10px; font-size:.83rem; white-space:pre-wrap; overflow-wrap:anywhere; min-height:38px; color:#cfe1f1; }
+    #preview { display:none; width:100%; height:auto; border-radius:12px; margin-top:10px; border:1px solid var(--line); }
+    #imageMeta { margin-top:7px; }
+    .actions { margin-top:10px; display:grid; grid-template-columns:1fr; gap:8px; }
+    .actions .row { margin-top:0; }
+    a { color:var(--accent); }
+    .linkbox { display:block; width:100%; margin-top:8px; }
+    pre#log { margin:0; padding:10px; height:260px; overflow:auto; background:#081018; border:1px solid var(--line); border-radius:10px; font:11px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space:pre-wrap; overflow-wrap:anywhere; color:#a9c5d9; }
+    .note { border-left:3px solid var(--warn); padding:8px 11px; background:#1d1b11; color:#f0e4b8; border-radius:0 9px 9px 0; margin-top:9px; font-size:.86rem; }
+    details summary { cursor:pointer; font-weight:600; }
+    .fine { font-size:.78rem; color:var(--mute); }
+    iframe { display:none; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="pill" id="browserPill">HEY JHOW · iPhone sem cabo</span>
+    <h1>HEY JHOW Lab <span class="muted">· Web Bluetooth</span></h1>
+    <p class="muted">Abra esta página no <strong>Bluefy</strong>. Conecte aos óculos HeyCyan, receba a miniatura real e prepare a imagem para perguntar ao Jhow. Captura somente com sua ação explícita.</p>
+  </header>
+
+  <section class="card">
+    <h2>1 · Conectar óculos</h2>
+    <p class="muted">Use os óculos ligados, perto do iPhone. O alvo de bancada é <strong>W AI 3_C8B4</strong>; o nome é só uma pista.</p>
+    <div class="status" id="connStatus">Toque em “Conectar óculos”.</div>
+    <button class="primary" id="connectBtn">Conectar óculos</button>
+    <div class="row"><button id="anyBtn">Não achou? Mostrar todos os BLE</button></div>
+    <p class="fine" style="margin-top:9px">A conexão usa o serviço proprietário de grandes dados de5bf728… (notificação …729 e escrita …72a). Nada é gravado em nuvem.</p>
+  </section>
+
+  <section class="card">
+    <h2>2 · Consultas de leitura</h2>
+    <p class="muted">Confirme que as notificações e consultas respondem antes de capturar.</p>
+    <div class="row">
+      <button id="infoBtn" disabled>Informações</button>
+      <button id="batteryBtn" disabled>Bateria</button>
+      <button id="volumeBtn" disabled>Volume</button>
+    </div>
+    <div class="out" id="queryOut" style="margin-top:9px">Aguardando conexão.</div>
+  </section>
+
+  <section class="card">
+    <h2>3 · Imagem real dos óculos</h2>
+    <p class="muted">Coloque os óculos no rosto e avise quem estiver por perto. “Capturar prévia” aciona a câmera. “Miniaturas existentes” apenas lê a última imagem sem tirar foto.</p>
+    <div class="stack">
+      <button id="previewBtn" class="primary" disabled>Capturar prévia</button>
+      <div class="row">
+        <button id="photoBtn" disabled>Capturar foto</button>
+        <button id="thumbsBtn" disabled>Miniaturas existentes</button>
+      </div>
+    </div>
+    <div class="status" id="captureStatus">Nenhuma imagem real recebida ainda.</div>
+    <img id="preview" alt="Imagem real recebida dos óculos">
+    <div id="imageMeta" class="muted"></div>
+    <div class="actions">
+      <button id="shareBtn" class="good" disabled>Compartilhar / salvar imagem</button>
+      <a id="downloadLink" class="btn" style="display:none" download>Baixar imagem</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>4 · Levar a imagem ao Jhow</h2>
+    <p class="muted">O Jhow já está logado no seu atalho da tela inicial. O portal não libera o login por outra origem, então nesta primeira versão web sem cabo o envio é feito pelo próprio Jhow:</p>
+    <ol class="muted" style="padding-left:21px; margin:0 0 10px">
+      <li>Toque em <strong>Compartilhar / salvar imagem</strong> e escolha <strong>Salvar Imagem</strong> (ou baixe a imagem).</li>
+      <li>Volte ao seu Jhow na tela inicial e anexe essa imagem na conversa.</li>
+      <li>Pergunte “O que estou vendo?”. O Jhow existente responde com a mesma inteligência de sempre.</li>
+    </ol>
+    <a class="btn linkbox" href="https://www.jhowbot.com.br/companion.html" target="_blank" rel="noopener">Abrir Jhow no Bluefy</a>
+    <div class="note">Nesta página web o envio não é automático: o iPhone/Bluefy não oferece o mesmo conector direto que o APK Android 0.3.1 já validou. Esta etapa valida o Bluetooth e a captura no iPhone sem cabo e sem instalar IPA.</div>
+  </section>
+
+  <section class="card">
+    <h2>Diagnóstico copiável</h2>
+    <div class="row" style="margin-top:0;margin-bottom:8px">
+      <button id="copyLogBtn">Copiar log</button>
+      <button id="clearLogBtn">Limpar log</button>
+    </div>
+    <pre id="log"></pre>
+  </section>
+  <p class="fine">HEY JHOW · bancada Web Bluetooth · sem vídeo, sem gravação de áudio, sem OTA e sem alteração de firmware. A câmera só é acionada pelos botões de captura.</p>
+</main>
+<script src="./app.js" defer></script>
+</body>
+</html>
