@@ -69,15 +69,14 @@
     }
   }
 
-  async function connect(anyDevice) {
+  async function connect() {
     if (!supportsBluetooth()) { setStatus('Abra no Bluefy: este navegador não tem Web Bluetooth.'); return; }
     channelReady = false; updateButtons(); writeQueue = [];
     $('connectBtn').disabled = true; $('anyBtn').disabled = true;
     try {
-      setStatus(anyDevice ? 'Escolha um aparelho BLE na lista…' : 'Escolha “W AI 3_C8B4” na lista de aparelhos…');
-      const options = anyDevice
-        ? { acceptAllDevices: true, optionalServices: OPTIONAL_SERVICES }
-        : { filters: [{ namePrefix: 'W AI' }, { namePrefix: 'WAI' }], optionalServices: OPTIONAL_SERVICES };
+      setStatus('Escolha “W AI 3_C8B4” na lista de aparelhos BLE (a lista mostra todos os dispositivos próximos)…');
+      // Bluefy may not honor namePrefix filters; acceptAllDevices is the compatible path.
+      const options = { acceptAllDevices: true, optionalServices: OPTIONAL_SERVICES };
       device = await navigator.bluetooth.requestDevice(options);
       log('Aparelho escolhido: ' + (device.name || '(sem nome)') + ' · ' + device.id);
       device.addEventListener('gattserverdisconnected', onDisconnected);
@@ -290,8 +289,8 @@
     }
   }
 
-  $('connectBtn').addEventListener('click', () => connect(false));
-  $('anyBtn').addEventListener('click', () => connect(true));
+  $('connectBtn').addEventListener('click', connect);
+  $('anyBtn').addEventListener('click', connect);
   $('infoBtn').addEventListener('click', queryInfo);
   $('batteryBtn').addEventListener('click', queryBattery);
   $('volumeBtn').addEventListener('click', queryVolume);
